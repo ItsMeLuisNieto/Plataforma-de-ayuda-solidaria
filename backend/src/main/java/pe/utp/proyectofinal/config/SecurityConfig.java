@@ -25,9 +25,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Endpoints REST de la API permitidos para pruebas libres en Thunder Client
                 .requestMatchers("/api/**").permitAll()
-                // Vistas y acciones web que requieren autenticación
-                .requestMatchers("/donar-ahora", "/ver-voluntario", "/donar-bienes",
-                        "/eventos", "/ver-campanas").authenticated()
+                // Las rutas de la SPA son públicas; React valida el rol con
+                // /api/usuario/actual y RutaAdmin. Solo se protegen acciones
+                // web heredadas que aún usan formularios Thymeleaf.
                 .requestMatchers(HttpMethod.POST, "/campanas/**").authenticated()
                 .anyRequest().permitAll()
             )

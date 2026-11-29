@@ -1,8 +1,6 @@
 package pe.utp.proyectofinal.controller;
 
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -23,10 +21,8 @@ public class CampanaController {
     }
 
     @GetMapping("/campanas")
-    public String verDonaciones(Model model, Authentication authentication) {
-        model.addAttribute("campanas", campanaService.listar());
-        model.addAttribute("esAdmin", esUsuarioAutenticado(authentication));
-        return "campanas";
+    public String irCampanas() {
+        return "forward:/index.html";
     }
 
     @PostMapping("/campanas")
@@ -42,16 +38,5 @@ public class CampanaController {
     public String eliminarCampana(@PathVariable Long id) {
         campanaService.eliminar(id);
         return "redirect:/campanas";
-    }
-
-    private boolean esUsuarioAutenticado(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return false;
-        }
-        if ("anonymousUser".equals(authentication.getName())) {
-            return false;
-        }
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

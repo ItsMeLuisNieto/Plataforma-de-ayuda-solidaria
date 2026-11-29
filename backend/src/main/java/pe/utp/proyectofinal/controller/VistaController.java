@@ -1,53 +1,24 @@
 package pe.utp.proyectofinal.controller;
 
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import pe.utp.proyectofinal.service.ReporteService;
-
+/**
+ * Rutas que antes renderizaban plantillas Thymeleaf. Ahora la interfaz es la SPA
+ * de React (index.html dentro de static/), así que estas URLs delegan en ella.
+ * Las rutas de la API (/api/**), /csrf, /login (POST), /registrar, /login/google
+ * y /reportes/exportar/** siguen siendo manejadas por Spring.
+ */
 @Controller
 public class VistaController {
 
-    private final ReporteService reporteService;
-
-    public VistaController(ReporteService reporteService) {
-        this.reporteService = reporteService;
+    @GetMapping({"/kallpa-solidary", "/sobre-nosotros", "/reportes",
+            "/login", "/registro", "/donar-ahora", "/donaciones"})
+    public String spa() {
+        return "forward:/index.html";
     }
 
-    @GetMapping("/kallpa-solidary")
-    public String inicio() {
-        return "index";
-    }
-
-    @GetMapping("/sobre-nosotros")
-    public String sobreNosotros() {
-        return "about";
-    }
-
-    @GetMapping("/reportes")
-    public String reportes(Model model, Authentication authentication) {
-        if (!esAdmin(authentication)) {
-            return "redirect:/kallpa-solidary";
-        }
-        model.addAttribute("kpis", reporteService.obtenerKpis());
-        model.addAttribute("movimientos", reporteService.obtenerMovimientos());
-        model.addAttribute("esAdmin", true);
-        return "reportes";
-    }
-
-    @GetMapping("/login")
-    public String irLogin() {
-        return "login";
-    }
-
-    @GetMapping("/registro")
-    public String irRegistro() {
-        return "registro";
-    }
-
-    @GetMapping({"/donar-ahora", "/ver-voluntario", "/donar-bienes"})
+    @GetMapping({"/ver-voluntario", "/donar-bienes"})
     public String redirigirDonar() {
         return "redirect:/campanas";
     }
@@ -60,27 +31,5 @@ public class VistaController {
     @GetMapping("/ver-campanas")
     public String verCampanas() {
         return "redirect:/campanas#campaigns";
-    }
-
-
-
-    @GetMapping("/donaciones")
-    public String irDonaciones(Model model, Authentication authentication) {
-        if (!esAdmin(authentication)) {
-            return "redirect:/kallpa-solidary";
-        }
-        model.addAttribute("esAdmin", true);
-        return "donaciones";
-    }
-
-    private boolean esAdmin(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return false;
-        }
-        if ("anonymousUser".equals(authentication.getName())) {
-            return false;
-        }
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

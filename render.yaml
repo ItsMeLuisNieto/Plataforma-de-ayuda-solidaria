@@ -1,0 +1,11 @@
+# Despliegue opcional con Blueprint: Render detecta este archivo en la raíz.
+# Si el servicio ya fue creado a mano, basta con configurar:
+#   Dockerfile Path: ./Dockerfile
+#   Docker Context: .
+services:
+  - type: web
+    name: kallpa-solidary
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
