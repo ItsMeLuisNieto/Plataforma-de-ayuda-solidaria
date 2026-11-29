@@ -37,6 +37,8 @@ build/
 # --- Spring Boot / Java ---
 backend/target/
 backend/.mvn/
+.env
+backend/.env
 *.jar
 *.war
 .idea/

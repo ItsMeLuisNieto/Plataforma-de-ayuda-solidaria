@@ -7,7 +7,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import pe.utp.proyectofinal.entity.Usuario;
+import pe.utp.proyectofinal.model.Usuario;
 import pe.utp.proyectofinal.repository.UsuarioRepository;
 
 @Service
@@ -28,6 +28,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return User.withUsername(usuario.getEmail())
                 .password(usuario.getPassword())
                 .roles(usuario.getRol())
+                .disabled(!usuario.isActivo())
                 .build();
     }
 }

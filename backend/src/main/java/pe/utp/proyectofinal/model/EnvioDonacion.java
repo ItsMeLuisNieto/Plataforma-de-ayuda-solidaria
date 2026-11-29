@@ -1,4 +1,4 @@
-package pe.utp.proyectofinal.entity;
+package pe.utp.proyectofinal.model;
 
 import java.time.LocalDateTime;
 
@@ -16,15 +16,16 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "recepcion_donaciones")
-public class RecepcionDonacion {
+@Table(name = "envio_donaciones")
+public class EnvioDonacion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_envio_donaciones")
     private Long id;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "donacion_id", nullable = false)
+    @JoinColumn(name = "donacion_id", nullable = false, unique = true)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "campana"})
     private Donacion donacion;
 
@@ -36,21 +37,18 @@ public class RecepcionDonacion {
     @Column(nullable = false, length = 20)
     private String estado;
 
-    @Column(columnDefinition = "TEXT")
-    private String motivoRechazo;
+    private LocalDateTime fechaEnvio;
 
-    @Column(nullable = false)
-    private LocalDateTime fechaSolicitud;
-
-    private LocalDateTime fechaRevision;
+    @Column(name = "fecha_registro", nullable = false)
+    private LocalDateTime fechaRegistro;
 
     @Column(length = 100)
-    private String revisadoPor;
+    private String enviadoPor;
 
     @PrePersist
     public void prePersist() {
-        if (this.fechaSolicitud == null) {
-            this.fechaSolicitud = LocalDateTime.now();
+        if (this.fechaRegistro == null) {
+            this.fechaRegistro = LocalDateTime.now();
         }
         if (this.estado == null || this.estado.isBlank()) {
             this.estado = "PENDIENTE";
@@ -65,14 +63,12 @@ public class RecepcionDonacion {
     public void setCampana(Campana campana) { this.campana = campana; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
-    public String getMotivoRechazo() { return motivoRechazo; }
-    public void setMotivoRechazo(String motivoRechazo) { this.motivoRechazo = motivoRechazo; }
-    public LocalDateTime getFechaSolicitud() { return fechaSolicitud; }
-    public void setFechaSolicitud(LocalDateTime fechaSolicitud) { this.fechaSolicitud = fechaSolicitud; }
-    public LocalDateTime getFechaRevision() { return fechaRevision; }
-    public void setFechaRevision(LocalDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
-    public String getRevisadoPor() { return revisadoPor; }
-    public void setRevisadoPor(String revisadoPor) { this.revisadoPor = revisadoPor; }
+    public LocalDateTime getFechaEnvio() { return fechaEnvio; }
+    public void setFechaEnvio(LocalDateTime fechaEnvio) { this.fechaEnvio = fechaEnvio; }
+    public LocalDateTime getFechaRegistro() { return fechaRegistro; }
+    public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+    public String getEnviadoPor() { return enviadoPor; }
+    public void setEnviadoPor(String enviadoPor) { this.enviadoPor = enviadoPor; }
 
     public Long getDonacionId() {
         return donacion != null ? donacion.getId() : null;
@@ -83,9 +79,10 @@ public class RecepcionDonacion {
     }
 
     public String getCampanaNombre() {
-        if (campana == null) {
-            return null;
-        }
-        return campana.getNombre() != null ? campana.getNombre() : campana.getTitulo();
+        return campana != null ? campana.getNombre() : null;
+    }
+
+    public String getCodigoLote() {
+        return donacion != null ? donacion.getCodigoLote() : null;
     }
 }

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pe.utp.proyectofinal.dto.RegistroRequest;
-import pe.utp.proyectofinal.entity.Usuario;
+import pe.utp.proyectofinal.model.Usuario;
 import pe.utp.proyectofinal.exception.BusinessException;
 import pe.utp.proyectofinal.exception.NotFoundException;
 import pe.utp.proyectofinal.repository.UsuarioRepository;
@@ -51,7 +51,7 @@ public class UsuarioService {
         usuario.setEmail(email);
         usuario.setNombre(nombre);
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
-        usuario.setRol("USER");
+        usuario.setRol("USUARIO");
 
         return usuarioRepository.save(usuario);
     }
