@@ -20,3 +20,10 @@ body {
 #root {
   min-height: 100vh;
 }
+
+#campaigns,
+#events,
+#testimonios,
+#reports {
+  scroll-margin-top: 90px;
+}
