@@ -20,32 +20,46 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            // Deshabilitar CSRF para endpoints de la API REST para permitir pruebas con Thunder Client/Postman
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
-            .authorizeHttpRequests(auth -> auth
-                // Endpoints REST de la API permitidos para pruebas libres en Thunder Client
-                .requestMatchers("/api/**").permitAll()
-                // Las rutas de la SPA son públicas; React valida el rol con
-                // /api/usuario/actual y RutaAdmin. Solo se protegen acciones
-                // web heredadas que aún usan formularios Thymeleaf.
-                .requestMatchers(HttpMethod.POST, "/campanas/**").authenticated()
-                .anyRequest().permitAll()
-            )
-            .httpBasic(Customizer.withDefaults())
-            .formLogin(form -> form
-                .loginPage("/login")
-                .loginProcessingUrl("/login")
-                .usernameParameter("email")
-                .passwordParameter("pass")
-                .defaultSuccessUrl("/donar-ahora", true)
-                .failureUrl("/login?error=incorrect_credentials")
-                .permitAll()
-            )
-            .logout(logout -> logout
-                .logoutUrl("/logout")
-                .logoutSuccessUrl("/kallpa-solidary")
-                .permitAll()
-            );
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/login/google"))
+                .cors(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> auth
+                        // Rutas públicas de Swagger UI 
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml")
+                        .permitAll()
+                        // Autenticación REST y registro público
+                        .requestMatchers("/api/auth/**", "/login/google", "/registrar", "/csrf").permitAll()
+                        // Endpoints públicos de consulta (GET)
+                        .requestMatchers(HttpMethod.GET, "/api/campanas/**", "/api/testimonios/**",
+                                "/api/donaciones/**")
+                        .permitAll()
+                        // Endpoints protegidos por rol ADMIN
+                        .requestMatchers("/api/recepcion-donaciones/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/campanas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/campanas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/campanas/**").hasRole("ADMIN")
+                        // Vistas y acciones web que requieren autenticación
+                        .requestMatchers("/donar-ahora", "/ver-voluntario", "/donar-bienes",
+                                "/eventos", "/ver-campanas")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/campanas/**").authenticated()
+                        .anyRequest().permitAll())
+                .httpBasic(Customizer.withDefaults())
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .passwordParameter("pass")
+                        .defaultSuccessUrl("/donar-ahora", true)
+                        .failureUrl("/login?error=incorrect_credentials")
+                        .permitAll())
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/kallpa-solidary")
+                        .permitAll());
 
         return http.build();
     }
