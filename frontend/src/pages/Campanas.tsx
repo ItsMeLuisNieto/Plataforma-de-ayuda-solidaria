@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { CampaignCard } from '../components/CampaignCard'
 import { EventCard } from '../components/EventCard'
 import type { Evento } from '../components/EventCard'
@@ -79,15 +80,23 @@ export default function Campanas() {
   const [modal, setModal] = useState<VentanaModal>(null)
   const [campanaSeleccionada, setCampanaSeleccionada] = useState<Campana | null>(null)
   const [campanaEvento, setCampanaEvento] = useState('')
-  const [metodoPago, setMetodoPago] = useState<'yape' | 'tarjeta'>('yape')
+  const [metodoPago, setMetodoPago] = useState<'yape' | 'plin'>('yape')
   const [alertaDonacion, setAlertaDonacion] = useState<{ mensaje: string; tipo: string } | null>(null)
+  const [alertaPago, setAlertaPago] = useState<{ mensaje: string; tipo: string } | null>(null)
   const [enviandoDonacion, setEnviandoDonacion] = useState(false)
+  const [enviandoPago, setEnviandoPago] = useState(false)
   const [enviandoCampana, setEnviandoCampana] = useState(false)
   const [formDonacion, setFormDonacion] = useState({
     campanaId: '',
     nombreDonante: '',
     producto: '',
     cantidad: '',
+  })
+  const [formMonetario, setFormMonetario] = useState({
+    nombreDonante: '',
+    monto: '',
+    codigoOperacion: '',
+    fechaDonacion: new Date().toISOString().slice(0, 10),
   })
   const [formCampana, setFormCampana] = useState({
     nombre: '',
@@ -124,7 +133,12 @@ export default function Campanas() {
       campanaId: String(campana.id),
       nombreDonante: usuario?.nombre ?? anterior.nombreDonante,
     }))
+    setFormMonetario((anterior) => ({
+      ...anterior,
+      nombreDonante: usuario?.nombre ?? anterior.nombreDonante,
+    }))
     setAlertaDonacion(null)
+    setAlertaPago(null)
     setModal('donacion')
   }
 
@@ -248,6 +262,76 @@ export default function Campanas() {
       })
     } finally {
       setEnviandoDonacion(false)
+    }
+  }
+
+  const guardarMonetaria = async (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault()
+    setAlertaPago(null)
+
+    if (!usuario) {
+      setAlertaPago({
+        mensaje: 'Inicia sesión para registrar tu donación y que cuente en el progreso.',
+        tipo: 'warning',
+      })
+      return
+    }
+
+    const monto = Number(formMonetario.monto)
+    if (
+      !campanaSeleccionada ||
+      !formMonetario.nombreDonante.trim() ||
+      !monto ||
+      monto <= 0 ||
+      !/^\d{3,10}$/.test(formMonetario.codigoOperacion.trim())
+    ) {
+      setAlertaPago({
+        mensaje: 'Revisa el nombre, el monto y el código de operación (3 a 10 dígitos).',
+        tipo: 'warning',
+      })
+      return
+    }
+
+    setEnviandoPago(true)
+    try {
+      const respuesta = await apiFetch('/api/donaciones-monetarias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          campanaId: campanaSeleccionada.id,
+          nombreDonante: formMonetario.nombreDonante.trim(),
+          monto,
+          codigoOperacion: formMonetario.codigoOperacion.trim(),
+          metodoPago: metodoPago.toUpperCase(),
+          fechaDonacion: formMonetario.fechaDonacion,
+        }),
+      })
+
+      const datos = (await respuesta.json()) as {
+        exito?: boolean
+        mensaje?: string
+        data?: { estado?: string }
+      }
+      if (!respuesta.ok || !datos.exito) {
+        throw new Error(datos.mensaje ?? 'No se pudo registrar el pago.')
+      }
+
+      setAlertaPago({
+        mensaje:
+          datos.data?.estado === 'VERIFICADO'
+            ? '¡Pago verificado! El progreso de la campaña ya se actualizó.'
+            : 'Pago registrado. Un administrador lo verificará y entonces sumará al progreso.',
+        tipo: 'success',
+      })
+      setFormMonetario((anterior) => ({ ...anterior, monto: '', codigoOperacion: '' }))
+      await cargar()
+    } catch (errorPago: unknown) {
+      setAlertaPago({
+        mensaje: errorPago instanceof Error ? errorPago.message : 'Error al registrar el pago.',
+        tipo: 'danger',
+      })
+    } finally {
+      setEnviandoPago(false)
     }
   }
 
@@ -406,6 +490,20 @@ export default function Campanas() {
         onClose={() => setModal(null)}
       >
         <div className="container-fluid">
+          {alertaPago && (
+            <div className={`alert alert-${alertaPago.tipo} mb-3`} role="alert">
+              {alertaPago.mensaje}
+              {!usuario && (
+                <>
+                  {' '}
+                  <Link className="alert-link" to="/login" onClick={() => setModal(null)}>
+                    Iniciar sesión
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+
           <div className="row align-items-center g-4">
             <div className="col-lg-5 text-center text-lg-start">
               <h3 className="fw-bold text-uppercase" style={{ color: '#00b4d8' }}>
@@ -414,7 +512,8 @@ export default function Campanas() {
               <p className="fw-semibold mb-1">DE SOL A SOL SE PUEDEN LOGRAR GRANDES COSAS</p>
               <p className="text-secondary small mb-3">Con tu apoyo varias familias estarán agradecidas.</p>
               <p className="fs-6 text-muted">
-                Selecciona tu método preferido y realiza tu donación solidaria.
+                Escanea el QR de Yape o Plin, realiza tu pago y registra el código de operación
+                para que tu aporte se sume al progreso de la campaña.
               </p>
             </div>
 
@@ -431,67 +530,138 @@ export default function Campanas() {
                 <div className="d-flex gap-2 mb-3">
                   <button
                     type="button"
-                    className="btn bg-white fw-bold flex-fill shadow-sm"
-                    style={{ color: '#7b2cbf' }}
+                    className={`btn fw-bold flex-fill shadow-sm ${
+                      metodoPago === 'yape' ? 'btn-light' : 'btn-outline-light'
+                    }`}
+                    style={{ color: metodoPago === 'yape' ? '#7b2cbf' : '#fff' }}
                     onClick={() => setMetodoPago('yape')}
                   >
                     Yape
                   </button>
                   <button
                     type="button"
-                    className="btn bg-white fw-bold flex-fill shadow-sm"
-                    style={{ color: '#333' }}
-                    onClick={() => setMetodoPago('tarjeta')}
+                    className={`btn fw-bold flex-fill shadow-sm ${
+                      metodoPago === 'plin' ? 'btn-light' : 'btn-outline-light'
+                    }`}
+                    style={{ color: metodoPago === 'plin' ? '#333' : '#fff' }}
+                    onClick={() => setMetodoPago('plin')}
                   >
-                    Tarjeta
+                    Plin
                   </button>
                 </div>
 
-                {metodoPago === 'yape' ? (
-                  <div className="text-center">
-                    <div className="mb-3">
-                      <small className="fw-bold d-block text-white-50">PAGA CON YAPE</small>
-                      <h2 className="fw-bold mb-1">929 612 926</h2>
-                      <p className="fw-semibold mb-0">Grupo Kallpa Solidary</p>
-                    </div>
-                    <div className="bg-white rounded-4 p-3 mx-auto shadow-sm" style={{ width: '200px' }}>
-                      <img src="/assets/YAPE.png" alt="QR Yape" className="img-fluid" />
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-outline-light w-100 mt-3 fw-bold"
-                      style={{ borderRadius: '10px' }}
-                      onClick={() => void copiarNumero()}
-                    >
-                      <i className="fas fa-copy me-2" /> Copiar número
-                    </button>
+                <div className="text-center">
+                  <div className="mb-3">
+                    <small className="fw-bold d-block text-white-50">
+                      PAGA CON {metodoPago.toUpperCase()}
+                    </small>
+                    <h2 className="fw-bold mb-1">929 612 926</h2>
+                    <p className="fw-semibold mb-0">Grupo Kallpa Solidary</p>
                   </div>
-                ) : (
-                  <div>
-                    <h5 className="fw-bold mb-3 text-center">PAGO CON TARJETA</h5>
-                    <div className="mb-2">
-                      <label className="form-label small mb-1">Número de tarjeta</label>
-                      <input type="text" className="form-control form-control-sm" placeholder="1234 5678 9012 3456" />
-                    </div>
-                    <div className="mb-2">
-                      <label className="form-label small mb-1">Nombre del titular</label>
-                      <input type="text" className="form-control form-control-sm" placeholder="Nombre completo" />
-                    </div>
-                    <div className="row g-2 mb-3">
-                      <div className="col-6">
-                        <label className="form-label small mb-1">Vencimiento</label>
-                        <input type="text" className="form-control form-control-sm" placeholder="MM/AA" />
-                      </div>
-                      <div className="col-6">
-                        <label className="form-label small mb-1">CVV</label>
-                        <input type="password" className="form-control form-control-sm" placeholder="123" />
-                      </div>
-                    </div>
-                    <button type="button" className="btn btn-light w-100 fw-bold text-dark">
-                      Realizar donación
-                    </button>
+                  <div className="bg-white rounded-4 p-3 mx-auto shadow-sm" style={{ width: '200px' }}>
+                    <img
+                      src={metodoPago === 'yape' ? '/assets/YAPE.png' : '/assets/Plin.png'}
+                      alt={`QR ${metodoPago.toUpperCase()}`}
+                      className="img-fluid"
+                    />
                   </div>
-                )}
+                  <button
+                    type="button"
+                    className="btn btn-outline-light w-100 mt-3 fw-bold"
+                    style={{ borderRadius: '10px' }}
+                    onClick={() => void copiarNumero()}
+                  >
+                    <i className="fas fa-copy me-2" /> Copiar número
+                  </button>
+                </div>
+
+                <form
+                  className="mt-4 border-top pt-3 text-start"
+                  onSubmit={(evento) => void guardarMonetaria(evento)}
+                  noValidate
+                >
+                  <h6 className="fw-bold text-center mb-3">Ya realicé el pago</h6>
+                  <div className="mb-2">
+                    <label className="form-label small mb-1" htmlFor="pagoNombre">
+                      Nombre del donante
+                    </label>
+                    <input
+                      id="pagoNombre"
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="Nombre completo"
+                      value={formMonetario.nombreDonante}
+                      onChange={(evento) =>
+                        setFormMonetario((anterior) => ({
+                          ...anterior,
+                          nombreDonante: evento.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="row g-2 mb-2">
+                    <div className="col-6">
+                      <label className="form-label small mb-1" htmlFor="pagoMonto">
+                        Monto (S/)
+                      </label>
+                      <input
+                        id="pagoMonto"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        className="form-control form-control-sm"
+                        placeholder="50.00"
+                        value={formMonetario.monto}
+                        onChange={(evento) =>
+                          setFormMonetario((anterior) => ({ ...anterior, monto: evento.target.value }))
+                        }
+                      />
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label small mb-1" htmlFor="pagoCodigo">
+                        Código de operación
+                      </label>
+                      <input
+                        id="pagoCodigo"
+                        type="text"
+                        inputMode="numeric"
+                        className="form-control form-control-sm"
+                        placeholder="Ej: 123456"
+                        value={formMonetario.codigoOperacion}
+                        onChange={(evento) =>
+                          setFormMonetario((anterior) => ({
+                            ...anterior,
+                            codigoOperacion: evento.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label small mb-1" htmlFor="pagoFecha">
+                      Fecha del pago
+                    </label>
+                    <input
+                      id="pagoFecha"
+                      type="date"
+                      className="form-control form-control-sm"
+                      value={formMonetario.fechaDonacion}
+                      onChange={(evento) =>
+                        setFormMonetario((anterior) => ({
+                          ...anterior,
+                          fechaDonacion: evento.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn btn-light w-100 fw-bold text-dark"
+                    disabled={enviandoPago}
+                  >
+                    {enviandoPago ? 'Registrando...' : 'Registrar mi donación'}
+                  </button>
+                </form>
               </div>
             </div>
           </div>

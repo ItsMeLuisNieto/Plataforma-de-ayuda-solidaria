@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class VistaController {
 
     @GetMapping({"/kallpa-solidary", "/sobre-nosotros", "/reportes",
-            "/login", "/registro", "/donar-ahora", "/donaciones"})
+            "/login", "/registro", "/donar-ahora", "/donaciones", "/donaciones-monetarias"})
     public String spa() {
         return "forward:/index.html";
     }

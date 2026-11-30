@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthProvider'
 import About from './pages/About'
 import Campanas from './pages/Campanas'
 import Donaciones from './pages/Donaciones'
+import DonacionesMonetarias from './pages/DonacionesMonetarias'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
@@ -29,6 +30,14 @@ export default function App() {
               element={
                 <RutaAdmin>
                   <Donaciones />
+                </RutaAdmin>
+              }
+            />
+            <Route
+              path="donaciones-monetarias"
+              element={
+                <RutaAdmin>
+                  <DonacionesMonetarias />
                 </RutaAdmin>
               }
             />

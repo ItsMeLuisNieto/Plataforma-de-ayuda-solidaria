@@ -1,5 +1,7 @@
 package pe.utp.proyectofinal.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -10,6 +12,7 @@ import pe.utp.proyectofinal.dto.CampanaRequest;
 import pe.utp.proyectofinal.entity.Campana;
 import pe.utp.proyectofinal.exception.NotFoundException;
 import pe.utp.proyectofinal.repository.CampanaRepository;
+import pe.utp.proyectofinal.repository.DonacionMonetariaRepository;
 import pe.utp.proyectofinal.repository.DonacionRepository;
 import pe.utp.proyectofinal.repository.RecepcionDonacionRepository;
 
@@ -19,18 +22,23 @@ public class CampanaService {
     private final CampanaRepository campanaRepository;
     private final DonacionRepository donacionRepository;
     private final RecepcionDonacionRepository recepcionDonacionRepository;
+    private final DonacionMonetariaRepository donacionMonetariaRepository;
 
     public CampanaService(CampanaRepository campanaRepository,
                           DonacionRepository donacionRepository,
-                          RecepcionDonacionRepository recepcionDonacionRepository) {
+                          RecepcionDonacionRepository recepcionDonacionRepository,
+                          DonacionMonetariaRepository donacionMonetariaRepository) {
         this.campanaRepository = campanaRepository;
         this.donacionRepository = donacionRepository;
         this.recepcionDonacionRepository = recepcionDonacionRepository;
+        this.donacionMonetariaRepository = donacionMonetariaRepository;
     }
 
     @Transactional(readOnly = true)
     public List<Campana> listar() {
-        return campanaRepository.findAll();
+        return campanaRepository.findAll().stream()
+                .map(this::completarProgreso)
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -60,26 +68,57 @@ public class CampanaService {
             ).collect(Collectors.toList());
         }
 
-        return lista;
+        return lista.stream().map(this::completarProgreso).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public Campana buscar(Long id) {
-        return obtenerEntidad(id);
+        return completarProgreso(obtenerEntidad(id));
     }
 
     @Transactional
     public Campana crear(CampanaRequest request) {
         Campana campana = new Campana();
         aplicarDatos(campana, request, true);
-        return campanaRepository.save(campana);
+        Campana guardada = campanaRepository.save(campana);
+        recalcularPorcentaje(guardada.getId());
+        return guardada;
     }
 
     @Transactional
     public Campana actualizar(Long id, CampanaRequest request) {
         Campana campana = obtenerEntidad(id);
         aplicarDatos(campana, request, false);
-        return campanaRepository.save(campana);
+        Campana guardada = campanaRepository.save(campana);
+        recalcularPorcentaje(guardada.getId());
+        return guardada;
+    }
+
+    /**
+     * Recalcula el avance de una campaña a partir de los pagos verificados.
+     * Se recalcula desde la fuente (nunca se incrementa) para evitar doble conteo.
+     */
+    @Transactional
+    public void recalcularPorcentaje(Long campanaId) {
+        Campana campana = campanaRepository.findById(campanaId).orElse(null);
+        if (campana == null) {
+            return;
+        }
+        campanaRepository.save(completarProgreso(campana));
+    }
+
+    private Campana completarProgreso(Campana campana) {
+        BigDecimal recaudado = donacionMonetariaRepository
+                .sumarVerificadoPorCampana(campana.getId());
+        campana.setRecaudado(recaudado);
+
+        int meta = campana.getMeta();
+        int porcentaje = meta > 0
+                ? recaudado.multiply(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(meta), 0, RoundingMode.HALF_UP).intValue()
+                : 0;
+        campana.setPorcentaje(Math.max(0, Math.min(100, porcentaje)));
+        return campana;
     }
 
     @Transactional
@@ -88,6 +127,7 @@ public class CampanaService {
         // Limpiar registros relacionados para evitar fallos por llave foránea
         recepcionDonacionRepository.deleteByCampanaId(id);
         donacionRepository.deleteByCampanaId(id);
+        donacionMonetariaRepository.deleteByCampanaId(id);
         campanaRepository.delete(campana);
     }
 

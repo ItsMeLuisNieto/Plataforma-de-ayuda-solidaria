@@ -82,6 +82,10 @@ El proyecto está compuesto por páginas y recursos básicos para la presentaci�
 - donate.html: sección de donaciones
 - about.html: sección sobre nosotros como empresa de campañas solidarias
 
+## Pagos QR y progreso financiero
+
+La plataforma permite donar con Yape o Plin desde la sección de campañas. El donante registra su pago (monto y código de operación), un administrador lo verifica y el monto verificado actualiza automáticamente la barra de progreso de la campaña y los reportes. El detalle técnico y los endpoints están en [INTEGRACION_PAGOS.md](INTEGRACION_PAGOS.md).
+
 ## Conclusión
 
 Kallpa Solidary representa una solución web enfocada en la ayuda social, donde cada persona puede contribuir de manera directa y significativa. El proyecto integra diseño, usabilidad y responsabilidad social para ofrecer una herramienta útil, clara y motivadora dentro del marco del curso de Marcos de Desarrollo Web.

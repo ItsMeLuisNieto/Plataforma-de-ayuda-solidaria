@@ -34,8 +34,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/login/google", "/registrar", "/csrf").permitAll()
                         // Endpoints públicos de consulta (GET)
                         .requestMatchers(HttpMethod.GET, "/api/campanas/**", "/api/testimonios/**",
-                                "/api/donaciones/**")
+                                "/api/donaciones/**", "/api/donaciones-monetarias/**", "/api/reportes/**")
                         .permitAll()
+                        // Registrar un yapeo requiere sesión; verificar/rechazar es acción ADMIN
+                        .requestMatchers(HttpMethod.POST, "/api/donaciones-monetarias").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/donaciones-monetarias/*/verificar",
+                                "/api/donaciones-monetarias/*/rechazar").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/donaciones-monetarias/**").hasRole("ADMIN")
                         // Endpoints protegidos por rol ADMIN
                         .requestMatchers("/api/recepcion-donaciones/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/campanas/**").hasRole("ADMIN")

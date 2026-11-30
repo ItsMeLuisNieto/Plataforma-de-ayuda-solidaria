@@ -12,9 +12,35 @@ export interface Campana {
   descripcion: string
   metaDias: number
   porcentaje: number
+  recaudado?: number | string | null
   ubicacion: string
   beneficiarios: number
   meta: number
+}
+
+export interface DonacionMonetaria {
+  id: number
+  nombreDonante: string
+  monto: number | string
+  codigoOperacion: string
+  metodoPago: 'YAPE' | 'PLIN'
+  campanaId?: number | null
+  campanaTitulo?: string | null
+  fechaDonacion: string
+  fechaRegistro: string
+  estado: 'REGISTRADO' | 'VERIFICADO' | 'RECHAZADO'
+  verificadoPor?: string | null
+  referenciaExterna?: string | null
+}
+
+export interface ReporteItem {
+  idTransaccion: number
+  fecha: string
+  campanaTitulo: string
+  distrito: string
+  tipoDonacion: string
+  valorMonto: string
+  estado: string
 }
 
 export interface Testimonio {

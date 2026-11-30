@@ -101,6 +101,15 @@ export function Navbar() {
                     <li>
                       <Link
                         className="dropdown-item fw-semibold fs-6 py-2"
+                        to="/donaciones-monetarias"
+                        onClick={cerrarMenu}
+                      >
+                        Donaciones Monetarias
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="dropdown-item fw-semibold fs-6 py-2"
                         to="/reportes"
                         onClick={cerrarMenu}
                       >

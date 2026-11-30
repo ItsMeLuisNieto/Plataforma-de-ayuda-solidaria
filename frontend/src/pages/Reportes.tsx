@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Modal } from '../components/Modal'
 import { fetchJson } from '../lib/api'
-import { formatearFecha, tituloCampana } from '../lib/format'
-import type { Campana, DonacionResumen, Kpis, Movimiento } from '../types'
+import type { Campana, Kpis, Movimiento, ReporteItem } from '../types'
 
 const KPI_VACIO: Kpis = {
   totalMontoRecaudado: 0,
@@ -17,44 +16,37 @@ export default function Reportes() {
   const [error, setError] = useState('')
   const [filtro, setFiltro] = useState('Todas las campañas')
   const [formato, setFormato] = useState<'excel' | 'pdf' | null>(null)
+  const [metaGlobal, setMetaGlobal] = useState(0)
 
   const cargar = useCallback(async () => {
     try {
       setCargando(true)
-      const [campanas, donaciones] = await Promise.all([
+      const [campanas, kpisApi, movimientosApi] = await Promise.all([
         fetchJson<Campana[]>('/api/campanas'),
-        fetchJson<DonacionResumen[]>('/api/donaciones'),
+        fetchJson<Kpis>('/api/reportes/kpis'),
+        fetchJson<ReporteItem[]>('/api/reportes/movimientos'),
       ])
 
-      const confirmadas = donaciones.filter((donacion) => donacion.estado === 'CONFIRMADO')
-
       setKpis({
-        totalMontoRecaudado: 0,
+        ...kpisApi,
         totalBeneficiariosAtendidos: campanas.reduce(
           (total, campana) => total + campana.beneficiarios,
           0,
         ),
         totalCampanasActivas: campanas.length,
-        totalBienesStock: confirmadas.reduce(
-          (total, donacion) => total + (donacion.cantidad ?? 0),
-          0,
-        ),
       })
+      setMetaGlobal(campanas.reduce((total, campana) => total + Number(campana.meta), 0))
 
       setMovimientos(
-        confirmadas
-          .map((donacion) => ({
-            idTransaccion: donacion.id ?? 0,
-            fecha: formatearFecha(donacion.fechaIngreso),
-            campanaTitulo: tituloCampana(donacion.campana ?? null),
-            distrito: donacion.campana?.ubicacion ?? '-',
-            tipoDonacion: 'Bienes',
-            valorMonto: `${donacion.cantidad ?? 0} ${
-              donacion.cantidad === 1 ? 'unidad' : 'unidades'
-            } (${donacion.producto ?? '-'})`,
-            estado: donacion.estado ?? '-',
-          }))
-          .sort((a, b) => b.fecha.localeCompare(a.fecha)),
+        movimientosApi.map((item) => ({
+          idTransaccion: item.idTransaccion,
+          fecha: item.fecha,
+          campanaTitulo: item.campanaTitulo,
+          distrito: item.distrito,
+          tipoDonacion: item.tipoDonacion,
+          valorMonto: item.valorMonto,
+          estado: item.estado,
+        })),
       )
       setError('')
     } catch (errorCarga: unknown) {
@@ -80,6 +72,10 @@ export default function Reportes() {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
+  const porcentajeGlobal =
+    metaGlobal > 0
+      ? Math.min(100, Math.round((Number(kpis.totalMontoRecaudado) / metaGlobal) * 100))
+      : 0
 
   return (
     <section id="reports" className="py-5 bg-light">
@@ -120,7 +116,7 @@ export default function Reportes() {
                 <i className="fas fa-wallet text-success fs-5" />
               </div>
               <h3 className="fw-bold text-dark mb-1">S/ {montoFormateado}</h3>
-              <p className="text-secondary small mb-3">Ingresos acumulados por Yape y tarjetas.</p>
+              <p className="text-secondary small mb-3">Ingresos verificados por Yape y Plin.</p>
               <div
                 className="progress mb-2"
                 style={{ height: '8px', backgroundColor: '#e9ecef', borderRadius: '4px' }}
@@ -128,13 +124,16 @@ export default function Reportes() {
                 <div
                   className="progress-bar bg-success"
                   role="progressbar"
-                  style={{ width: '75%' }}
-                  aria-valuenow={75}
+                  style={{ width: `${porcentajeGlobal}%` }}
+                  aria-valuenow={porcentajeGlobal}
                   aria-valuemin={0}
                   aria-valuemax={100}
                 />
               </div>
-              <span className="small text-secondary">75% de la meta financiera global</span>
+              <span className="small text-secondary">
+                {porcentajeGlobal}% de la meta financiera global (S/{' '}
+                {metaGlobal.toLocaleString('es-PE')})
+              </span>
             </div>
           </div>
 
@@ -217,8 +216,11 @@ export default function Reportes() {
 
                 {!cargando &&
                   movimientosFiltrados.map((movimiento) => (
-                    <tr key={movimiento.idTransaccion}>
-                      <td className="fw-bold text-dark">#TRX-{movimiento.idTransaccion}</td>
+                    <tr key={`${movimiento.tipoDonacion}-${movimiento.idTransaccion}`}>
+                      <td className="fw-bold text-dark">
+                        #TRX-{movimiento.tipoDonacion === 'Monetaria' ? 'M' : 'B'}
+                        {movimiento.idTransaccion}
+                      </td>
                       <td className="text-secondary">{movimiento.fecha}</td>
                       <td className="fw-semibold text-dark">{movimiento.campanaTitulo}</td>
                       <td className="text-secondary">

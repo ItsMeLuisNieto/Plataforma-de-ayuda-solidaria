@@ -27,7 +27,13 @@ export function CampaignCard({ campana, esAdmin, onDonar, onEliminar }: Campaign
 
         <div className="mb-3">
           <div className="d-flex justify-content-between small text-secondary mb-1">
-            <span>Recaudado</span>
+            <span>
+              Recaudado: S/{' '}
+              {Number(campana.recaudado ?? 0).toLocaleString('es-PE', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </span>
             <span className="fw-bold text-dark">{campana.porcentaje}%</span>
           </div>
           <div className="progress" style={{ height: '8px', backgroundColor: '#e9ecef', borderRadius: '4px' }}>

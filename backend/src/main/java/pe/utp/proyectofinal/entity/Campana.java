@@ -1,5 +1,6 @@
 package pe.utp.proyectofinal.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "campanas")
@@ -44,6 +46,10 @@ public class Campana {
 
     @Column(nullable = false)
     private int meta;
+
+    /** Valor calculado; no se persiste. Se envía al frontend junto al porcentaje. */
+    @Transient
+    private BigDecimal recaudado = BigDecimal.ZERO;
 
     @Column(nullable = false)
     private LocalDateTime fechaCreacion;
@@ -75,6 +81,8 @@ public class Campana {
     public void setBeneficiarios(int beneficiarios) { this.beneficiarios = beneficiarios; }
     public int getMeta() { return meta; }
     public void setMeta(int meta) { this.meta = meta; }
+    public BigDecimal getRecaudado() { return recaudado; }
+    public void setRecaudado(BigDecimal recaudado) { this.recaudado = recaudado; }
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
     public List<Donacion> getDonaciones() { return donaciones; }

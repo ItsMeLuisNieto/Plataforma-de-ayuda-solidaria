@@ -1,5 +1,8 @@
 package pe.utp.proyectofinal.config;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.boot.CommandLineRunner;
@@ -8,12 +11,15 @@ import org.springframework.context.annotation.Configuration;
 
 import pe.utp.proyectofinal.entity.Campana;
 import pe.utp.proyectofinal.entity.Donacion;
+import pe.utp.proyectofinal.entity.DonacionMonetaria;
 import pe.utp.proyectofinal.entity.RecepcionDonacion;
 import pe.utp.proyectofinal.entity.Testimonio;
 import pe.utp.proyectofinal.repository.CampanaRepository;
+import pe.utp.proyectofinal.repository.DonacionMonetariaRepository;
 import pe.utp.proyectofinal.repository.DonacionRepository;
 import pe.utp.proyectofinal.repository.RecepcionDonacionRepository;
 import pe.utp.proyectofinal.repository.TestimonioRepository;
+import pe.utp.proyectofinal.service.CampanaService;
 
 @Configuration
 public class DataInitializer {
@@ -22,7 +28,9 @@ public class DataInitializer {
     public CommandLineRunner cargarDatosIniciales(CampanaRepository campanaRepository,
                                                   TestimonioRepository testimonioRepository,
                                                   DonacionRepository donacionRepository,
-                                                  RecepcionDonacionRepository recepcionDonacionRepository) {
+                                                  RecepcionDonacionRepository recepcionDonacionRepository,
+                                                   DonacionMonetariaRepository donacionMonetariaRepository,
+                                                   CampanaService campanaService) {
         return args -> {
             if (campanaRepository.count() == 0) {
                 campanaRepository.save(crearCampana(
@@ -87,7 +95,52 @@ public class DataInitializer {
                     crearRecepcion(d7, cRopa, recepcionDonacionRepository);
                 }
             }
+
+            // Donaciones monetarias de ejemplo para que las barras muestren avance real.
+            if (donacionMonetariaRepository.count() == 0) {
+                List<Campana> campanasMonetarias = campanaRepository.findAll();
+                Campana cAlimentos = buscarCampana(campanasMonetarias, "alimento");
+                Campana cRopa = buscarCampana(campanasMonetarias, "ropa");
+                Campana cEscolar = buscarCampana(campanasMonetarias, "escolar");
+
+                donacionMonetariaRepository.save(crearMonetaria("María Rojas", "5400.00", "123456", "YAPE", cAlimentos, "VERIFICADO"));
+                donacionMonetariaRepository.save(crearMonetaria("Asociación Nueva Vida", "650.00", "654321", "PLIN", cRopa, "VERIFICADO"));
+                donacionMonetariaRepository.save(crearMonetaria("Carlos Mendoza", "12250.00", "987654", "YAPE", cEscolar, "VERIFICADO"));
+                donacionMonetariaRepository.save(crearMonetaria("Lucía Paredes", "100.00", "111222", "PLIN", cAlimentos, "REGISTRADO"));
+
+                for (Campana campana : campanasMonetarias) {
+                    campanaService.recalcularPorcentaje(campana.getId());
+                }
+            }
         };
+    }
+
+    private Campana buscarCampana(List<Campana> campanas, String texto) {
+        return campanas.stream()
+                .filter(c -> {
+                    String nombre = c.getNombre() != null ? c.getNombre() : c.getTitulo();
+                    return nombre != null && nombre.toLowerCase().contains(texto);
+                })
+                .findFirst()
+                .orElse(campanas.isEmpty() ? null : campanas.get(0));
+    }
+
+    private DonacionMonetaria crearMonetaria(String donante, String monto, String codigo,
+                                             String metodo, Campana campana, String estado) {
+        DonacionMonetaria donacion = new DonacionMonetaria();
+        donacion.setNombreDonante(donante);
+        donacion.setMonto(new BigDecimal(monto));
+        donacion.setCodigoOperacion(codigo);
+        donacion.setMetodoPago(metodo);
+        donacion.setCampana(campana);
+        donacion.setFechaDonacion(LocalDate.now().minusDays(2L));
+        donacion.setFechaRegistro(LocalDateTime.now().minusDays(2L));
+        donacion.setEstado(estado);
+        if ("VERIFICADO".equals(estado)) {
+            donacion.setFechaVerificacion(LocalDateTime.now().minusDays(1L));
+            donacion.setVerificadoPor("admin@kallpa.local");
+        }
+        return donacion;
     }
 
     private Campana crearCampana(String titulo, String descripcion, int metaDias, int porcentaje,
