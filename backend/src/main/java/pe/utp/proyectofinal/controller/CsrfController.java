@@ -17,16 +17,18 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 public class CsrfController {
 
-    @GetMapping("/csrf")
+    @GetMapping("/csrf") // Endpoint para obtener el token CSRF de la sesión
+
+     // Método que obtiene el token CSRF de la sesión y lo devuelve en un mapa
     public ResponseEntity<Map<String, String>> obtenerToken(HttpServletRequest request) {
         Object atributo = request.getAttribute(CsrfToken.class.getName());
 
-        if (!(atributo instanceof CsrfToken token)) {
+        if (!(atributo instanceof CsrfToken token)) { // Si el atributo no es una instancia de CsrfToken, devuelve un error 500
             return ResponseEntity.status(500)
                     .body(Map.of("error", "No se pudo generar el token CSRF"));
         }
 
-        return ResponseEntity.ok(Map.of(
+        return ResponseEntity.ok(Map.of( // Devuelve el token CSRF y el nombre del header en un mapa
                 "token", token.getToken(),
                 "headerName", token.getHeaderName()));
     }

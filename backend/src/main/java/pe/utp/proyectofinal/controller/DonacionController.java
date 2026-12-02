@@ -21,24 +21,24 @@ import pe.utp.proyectofinal.entity.Donacion;
 import pe.utp.proyectofinal.service.DonacionService;
 
 @RestController
-@RequestMapping("/api/donaciones")
+@RequestMapping("/api/donaciones") // Controlador REST para manejar las operaciones relacionadas con las donaciones
 public class DonacionController {
 
-    private final DonacionService donacionService;
+    private final DonacionService donacionService; // Inyección de dependencia del servicio de donaciones
 
     public DonacionController(DonacionService donacionService) {
         this.donacionService = donacionService;
-    }
+    } // Constructor que inyecta la dependencia de DonacionService
 
     @GetMapping
     public List<Donacion> listarDonaciones() {
         return donacionService.listar();
-    }
+    }// Mapea para la ruta "/api/donaciones" y devuelve una lista de donaciones
 
     @GetMapping("/{id}")
     public Donacion buscarDonacion(@PathVariable Long id) {
         return donacionService.buscar(id);
-    }
+    }//devuelve segun el id
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> registrarDonacion(
@@ -51,17 +51,17 @@ public class DonacionController {
         response.put("data", nuevaDonacion);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
+    }// Mapea para la ruta "/api/donaciones" y registra una nueva donación
 
     @PutMapping("/{id}")
     public Donacion actualizarDonacion(@PathVariable Long id, @Valid @RequestBody DonacionRequest request) {
         return donacionService.actualizar(id, request);
-    }
+    }// Mapea para la ruta "/api/donaciones/{id}" y actualiza una donación existente
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarDonacion(@PathVariable Long id) {
         donacionService.eliminar(id);
         return ResponseEntity.noContent().build();
-    }
+    }// Mapea para la ruta "/api/donaciones/{id}" y elimina una donación existente  
 }
 
