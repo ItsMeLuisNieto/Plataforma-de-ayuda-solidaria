@@ -38,11 +38,11 @@ public class TestimoniosController {
         return testimonioService.buscar(id);
     } // Mapea para la ruta "/api/testimonios/{id}" y devuelve un testimonio específico
 
-    @PostMapping
+    @PostMapping // Mapea para la ruta "/api/testimonios" y crea un nuevo testimonio
     @ResponseStatus(HttpStatus.CREATED)
     public Testimonio agregarTestimonio(@Valid @RequestBody TestimonioRequest request) {
         return testimonioService.crear(request);
-    } // Mapea para la ruta "/api/testimonios" y crea un nuevo testimonio, devolviendo el testimonio creado con un estado HTTP 
+    } // Devolviendo el testimonio creado con un estado HTTP 
 
     @PutMapping("/{id}")
     public Testimonio actualizarTestimonio(@PathVariable Long id,
