@@ -14,7 +14,7 @@ import pe.utp.proyectofinal.service.UsuarioService;
 @Controller
 public class AuthController { // Encargado de recibir peticiones HTTP y devolver vistas
 
-    private final UsuarioService usuarioService; //Dependencia que se encarga de la lógica de negocio relacionada con los usuarios
+    private final UsuarioService usuarioService; // Inyección de dependencia del servicio de usuario
 
     public AuthController(UsuarioService usuarioService) { // Constructor que inyecta la dependencia de UsuarioService
         this.usuarioService = usuarioService;
