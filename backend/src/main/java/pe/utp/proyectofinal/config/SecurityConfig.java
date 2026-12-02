@@ -12,17 +12,18 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    @Bean
+    @Bean 
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
+    } // Define un bean de codificador de contraseñas utilizando BCryptPasswordEncoder
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/login/google"))
-                .cors(Customizer.withDefaults())
-                .authorizeHttpRequests(auth -> auth
+            // Desactiva la protección CSRF para las rutas que comienzan con "/api/" y la ruta "/login/google"
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/login/google")) 
+                .cors(Customizer.withDefaults())// Habilita la configuración predeterminada de CORS
+                .authorizeHttpRequests(auth -> auth // Configura la autorización de solicitudes HTTP
                         // Rutas públicas de Swagger UI 
                         .requestMatchers(
                                 "/swagger-ui/**",
@@ -66,6 +67,6 @@ public class SecurityConfig {
                         .logoutSuccessUrl("/kallpa-solidary")
                         .permitAll());
 
-        return http.build();
+        return http.build(); // Construye y devuelve la cadena de filtros de seguridad configurada
     }
 }
